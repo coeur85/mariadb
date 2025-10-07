@@ -6,8 +6,8 @@
 # Configuration
 DB_NAME="performance_test"
 DB_USER="root"
-DB_PASS=""
-DB_HOST="localhost"
+DB_PASS="123"
+DB_HOST="127.0.0.1"
 DB_PORT="3306"
 BATCH_SIZE=1000
 TOTAL_RECORDS=100000

@@ -6,8 +6,8 @@
 # Configuration
 DB_NAME="performance_test"
 DB_USER="root"
-DB_PASS=""
-DB_HOST="localhost"
+DB_PASS="123"
+DB_HOST="127.0.0.1"
 DB_PORT="3306"
 UPDATE_BATCH_SIZE=1000
 TOTAL_UPDATES=50000
