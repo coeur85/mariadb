@@ -36,5 +36,5 @@ RUN echo '#!/bin/bash' > /app/entrypoint.sh && \
 # Set entrypoint
 ENTRYPOINT ["/app/entrypoint.sh"]
 
-# Default command
-CMD ["./run_performance_tests.sh"]
+# Default command - automatically run all tests and exit
+CMD ["./auto_run_tests.sh"]

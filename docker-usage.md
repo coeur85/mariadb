@@ -10,28 +10,36 @@ This project provides a containerized MariaDB performance testing suite that can
 
 ### Quick Start with Docker Compose
 
-1. **Start the complete environment:**
+1. **Auto-run all tests (container exits when done):**
 ```bash
+# Start MariaDB and run all tests automatically
+docker-compose up
+
+# Or with custom database name
+DB_NAME=my_test_db docker-compose up
+```
+
+2. **Using the convenience scripts:**
+```bash
+# Simple runner - runs all tests and exits
+./run_docker_performance_tests.sh my_test_database
+
+# Advanced runner with test type selection
+./run_advanced_docker_tests.sh my_test_db all
+./run_advanced_docker_tests.sh my_test_db insert
+./run_advanced_docker_tests.sh my_test_db select
+```
+
+3. **Manual control:**
+```bash
+# Start MariaDB only
 docker-compose up -d mariadb
-# Wait for MariaDB to be ready (about 30 seconds)
-docker-compose up performance_tester
-```
 
-2. **Run with custom database name:**
-```bash
-DB_NAME=my_test_db docker-compose up performance_tester
-```
-
-3. **Run specific tests:**
-```bash
-# Run all tests
-docker-compose run --rm performance_tester ./run_performance_tests.sh all
-
-# Run specific test
-docker-compose run --rm performance_tester ./insert_test.sh
+# Run specific tests manually
+DB_NAME=my_test_db docker-compose run --rm performance_tester ./insert_test.sh
 
 # Interactive mode
-docker-compose run --rm performance_tester ./run_performance_tests.sh
+docker-compose run --rm -it performance_tester bash
 ```
 
 ### Manual Docker Build and Run
@@ -84,13 +92,30 @@ The Docker container supports the following environment variables:
 
 ## 📊 Usage Examples
 
-### 1. Test Different Database Names
+### 1. Auto-Run Tests (Recommended)
+```bash
+# Complete test suite with default database - container exits when done
+docker-compose up
+
+# Custom database name - container exits when done
+DB_NAME=benchmark_2024 docker-compose up
+
+# Using convenience scripts
+./run_docker_performance_tests.sh my_test_database
+./run_advanced_docker_tests.sh prod_test all
+```
+
+### 2. Test Different Database Names
 ```bash
 # Test with production-like database name
-DB_NAME=prod_test docker-compose run --rm performance_tester ./run_performance_tests.sh all
+./run_advanced_docker_tests.sh prod_test all
 
-# Test with development database
-DB_NAME=dev_test docker-compose run --rm performance_tester ./run_performance_tests.sh all
+# Test with development database  
+./run_advanced_docker_tests.sh dev_test all
+
+# Test specific operations
+./run_advanced_docker_tests.sh benchmark_db insert
+./run_advanced_docker_tests.sh benchmark_db select
 ```
 
 ### 2. Connect to External MariaDB

@@ -38,8 +38,7 @@ services:
       - mariadb_network
     volumes:
       - ./test_results:/app/results
-    stdin_open: true
-    tty: true
+    # Container will run tests and exit automatically
 
 volumes:
   mariadb_data:
