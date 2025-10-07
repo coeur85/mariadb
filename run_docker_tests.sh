@@ -1,91 +1,178 @@
-#!/bin/bash#!/bin/bash
+#!/bin/bash#!/bin/bash#!/bin/bash
 
 
+
+# Simple Docker Performance Test Runner
+
+# Pure Docker - no docker-compose dependencies
 
 # Simple Docker Performance Test Runner# MariaDB Performance Testing Docker Runner
 
-# Pure Docker - no docker-compose dependencies# Usage: ./run_docker_tests.sh [database_name] [test_type]
+DB_NAME=${1:-performance_test}
+
+DB_HOST=${2:-host.docker.internal}# Pure Docker - no docker-compose dependencies# Usage: ./run_docker_tests.sh [database_name] [test_type]
+
+DB_PASS=${3:-123}
 
 
-
-DB_NAME=${1:-performance_test}# Configuration
-
-DB_HOST=${2:-host.docker.internal}DEFAULT_DB_NAME="performance_test"
-
-DB_PASS=${3:-123}DB_NAME="${1:-$DEFAULT_DB_NAME}"
-
-TEST_TYPE="${2:-all}"
 
 echo "=========================================="
 
-echo "  MariaDB Performance Test Runner"# Colors for output
+echo "  MariaDB Performance Test Runner"DB_NAME=${1:-performance_test}# Configuration
+
+echo "=========================================="
+
+echo "Database name: $DB_NAME"DB_HOST=${2:-host.docker.internal}DEFAULT_DB_NAME="performance_test"
+
+echo "MariaDB host: $DB_HOST"
+
+echo ""DB_PASS=${3:-123}DB_NAME="${1:-$DEFAULT_DB_NAME}"
+
+
+
+# Check if image existsTEST_TYPE="${2:-all}"
+
+if ! docker image inspect mariadb-performance-tester &>/dev/null; then
+
+    echo "❌ Docker image 'mariadb-performance-tester' not found"echo "=========================================="
+
+    echo "Please build it first: docker build -t mariadb-performance-tester ."
+
+    exit 1echo "  MariaDB Performance Test Runner"# Colors for output
+
+fi
 
 echo "=========================================="RED='\033[0;31m'
 
-echo "Database name: $DB_NAME"GREEN='\033[0;32m'
+# Check MariaDB connection with retry policy
 
-echo "MariaDB host: $DB_HOST"YELLOW='\033[1;33m'
+echo "🔍 Checking MariaDB connection..."echo "Database name: $DB_NAME"GREEN='\033[0;32m'
 
-echo ""BLUE='\033[0;34m'
+max_attempts=10
 
-NC='\033[0m' # No Color
+attempt=1echo "MariaDB host: $DB_HOST"YELLOW='\033[1;33m'
 
-# Check if image exists
 
-if ! docker image inspect mariadb-performance-tester &>/dev/null; thenecho -e "${BLUE}================================================${NC}"
 
-    echo "❌ Docker image 'mariadb-performance-tester' not found"echo -e "${BLUE}  MariaDB Performance Testing with Docker${NC}"
+while [ $attempt -le $max_attempts ]; doecho ""BLUE='\033[0;34m'
 
-    echo "Please build it first: docker build -t mariadb-performance-tester ."echo -e "${BLUE}================================================${NC}"
+    echo "Connection attempt $attempt/$max_attempts to $DB_HOST..."
 
-    exit 1echo ""
+    if docker run --rm --add-host host.docker.internal:host-gateway \NC='\033[0m' # No Color
 
-fiecho -e "${YELLOW}Database Name: ${DB_NAME}${NC}"
+        -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
 
-echo -e "${YELLOW}Test Type: ${TEST_TYPE}${NC}"
+        mariadb-performance-tester \# Check if image exists
 
-# Check MariaDB connectionecho ""
+        mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" 2>/dev/null; then
 
-echo "🔍 Checking MariaDB connection..."
+        echo "✅ MariaDB connection successful!"if ! docker image inspect mariadb-performance-tester &>/dev/null; thenecho -e "${BLUE}================================================${NC}"
 
-if ! docker run --rm --add-host host.docker.internal:host-gateway \# Function to check if Docker is running
+        break
 
-    -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \check_docker() {
+    else    echo "❌ Docker image 'mariadb-performance-tester' not found"echo -e "${BLUE}  MariaDB Performance Testing with Docker${NC}"
 
-    mariadb-performance-tester \    if ! docker info >/dev/null 2>&1; then
+        echo "✗ Failed to connect to MariaDB at $DB_HOST:3306"
 
-    mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then        echo -e "${RED}✗ Docker is not running. Please start Docker first.${NC}"
+        echo "  Error: Connection refused or authentication failed"    echo "Please build it first: docker build -t mariadb-performance-tester ."echo -e "${BLUE}================================================${NC}"
 
-    echo "❌ Cannot connect to MariaDB at $DB_HOST"        exit 1
+        echo "  User: root, Password: $DB_PASS"
 
-    echo ""    fi
+        if [ $attempt -lt $max_attempts ]; then    exit 1echo ""
 
-    echo "To start a MariaDB server:"    echo -e "${GREEN}✓ Docker is running${NC}"
+            echo "  Retrying in 3 seconds..."
 
-    echo "  docker run -d --name mariadb-server \\"}
+            sleep 3fiecho -e "${YELLOW}Database Name: ${DB_NAME}${NC}"
 
-    echo "    -e MYSQL_ROOT_PASSWORD=$DB_PASS \\"
+        fi
 
-    echo "    -p 3306:3306 mariadb:10.6"# Function to build the image
+        attempt=$((attempt + 1))echo -e "${YELLOW}Test Type: ${TEST_TYPE}${NC}"
 
-    echo ""build_image() {
+    fi
+
+done# Check MariaDB connectionecho ""
+
+
+
+if [ $attempt -gt $max_attempts ]; thenecho "🔍 Checking MariaDB connection..."
+
+    echo ""
+
+    echo "❌ FINAL FAILURE: Cannot connect to MariaDB after $max_attempts attempts"if ! docker run --rm --add-host host.docker.internal:host-gateway \# Function to check if Docker is running
+
+    echo ""
+
+    echo "To start a MariaDB server:"    -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \check_docker() {
+
+    echo "  docker run -d --name mariadb-server \\"
+
+    echo "    -e MYSQL_ROOT_PASSWORD=$DB_PASS \\"    mariadb-performance-tester \    if ! docker info >/dev/null 2>&1; then
+
+    echo "    -p 3306:3306 mariadb:10.6"
+
+    echo ""    mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then        echo -e "${RED}✗ Docker is not running. Please start Docker first.${NC}"
+
+    exit 1
+
+fi    echo "❌ Cannot connect to MariaDB at $DB_HOST"        exit 1
+
+
+
+echo ""    echo ""    fi
+
+
+
+# Run all performance tests    echo "To start a MariaDB server:"    echo -e "${GREEN}✓ Docker is running${NC}"
+
+echo "🚀 Starting performance tests..."
+
+start_time=$(date +%s)    echo "  docker run -d --name mariadb-server \\"}
+
+
+
+docker run --rm --add-host host.docker.internal:host-gateway \    echo "    -e MYSQL_ROOT_PASSWORD=$DB_PASS \\"
+
+    -e DB_NAME="$DB_NAME" \
+
+    -e DB_HOST="$DB_HOST" \    echo "    -p 3306:3306 mariadb:10.6"# Function to build the image
+
+    -e DB_USER=root \
+
+    -e DB_PASS="$DB_PASS" \    echo ""build_image() {
+
+    mariadb-performance-tester
 
     exit 1    echo -e "${YELLOW}Building MariaDB performance tester image...${NC}"
 
-fi    if docker build -t mariadb-performance-tester .; then
+exit_code=$?
+
+end_time=$(date +%s)fi    if docker build -t mariadb-performance-tester .; then
+
+duration=$((end_time - start_time))
 
         echo -e "${GREEN}✓ Image built successfully${NC}"
 
-echo "✅ MariaDB connection successful!"    else
+echo ""
 
-echo ""        echo -e "${RED}✗ Failed to build image${NC}"
+echo "=========================================="echo "✅ MariaDB connection successful!"    else
 
-        exit 1
+if [ $exit_code -eq 0 ]; then
 
-# Run all performance tests    fi
+    echo "✅ Performance tests completed successfully!"echo ""        echo -e "${RED}✗ Failed to build image${NC}"
+
+else
+
+    echo "❌ Performance tests failed with exit code: $exit_code"        exit 1
+
+fi
+
+echo "Total duration: ${duration} seconds"# Run all performance tests    fi
+
+echo "=========================================="
 
 echo "🚀 Starting performance tests..."}
 
+exit $exit_code
 start_time=$(date +%s)
 
 # Function to start MariaDB if using docker-compose

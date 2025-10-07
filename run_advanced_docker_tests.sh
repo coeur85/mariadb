@@ -1,7 +1,47 @@
 #!/bin/bash
 
 # Advanced Docker Performance Test Runner
-# Supports different test types and database names - Pure Docker (no docker-compose)
+# Supports diff# Check MariaDB connection with retry policy
+echo "🔍 Checking MariaDB connection..."
+max_attempts=10
+attempt=1
+
+while [ $attempt -le $max_attempts ]; do
+    echo "Connection attempt $attempt/$max_attempts to $DB_HOST..."
+    if docker run --rm --add-host host.docker.internal:host-gateway \
+        -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+        mariadb-performance-tester \
+        mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" 2>/dev/null; then
+        echo "✅ MariaDB connection successful!"
+        break
+    else
+        echo "✗ Failed to connect to MariaDB at $DB_HOST:3306"
+        echo "  Error: Connection refused or authentication failed"
+        echo "  User: root"
+        echo "  Password: $DB_PASS"
+        if [ $attempt -lt $max_attempts ]; then
+            echo "  Retrying in 3 seconds..."
+            sleep 3
+        fi
+        attempt=$((attempt + 1))
+    fi
+done
+
+if [ $attempt -gt $max_attempts ]; then
+    echo ""
+    echo "❌ FINAL FAILURE: Cannot connect to MariaDB after $max_attempts attempts"
+    echo "   Host: $DB_HOST"
+    echo "   Please ensure:"
+    echo "   1. MariaDB is running: docker ps | grep mariadb"
+    echo "   2. Port 3306 is accessible"
+    echo "   3. Password is correct: $DB_PASS"
+    echo ""
+    echo "   To start MariaDB server:"
+    echo "   docker run -d --name mariadb-server -e MYSQL_ROOT_PASSWORD=$DB_PASS -p 3306:3306 mariadb:10.6"
+    exit 1
+fi
+
+echo ""es and database names - Pure Docker (no docker-compose)
 
 show_usage() {
     echo "Usage: $0 [DATABASE_NAME] [TEST_TYPE] [MARIADB_HOST] [MARIADB_PASSWORD]"

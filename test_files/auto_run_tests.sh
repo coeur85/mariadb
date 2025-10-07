@@ -15,27 +15,41 @@ echo ""
 
 # Wait for database to be ready
 echo "Waiting for MariaDB to be ready..."
-max_attempts=30
+max_attempts=10
 attempt=1
 
 while [ $attempt -le $max_attempts ]; do
-    if mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then
+    echo "Connection attempt $attempt/$max_attempts..."
+    if mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -e "SELECT 1;" 2>/dev/null; then
         echo "✓ MariaDB is ready!"
         break
     else
-        echo "Attempt $attempt/$max_attempts: MariaDB not ready, waiting 5 seconds..."
-        sleep 5
+        echo "✗ Failed to connect to MariaDB at $DB_HOST:$DB_PORT"
+        echo "  Error: Connection refused or authentication failed"
+        echo "  User: $DB_USER"
+        echo "  Database: $DB_NAME"
+        if [ $attempt -lt $max_attempts ]; then
+            echo "  Retrying in 5 seconds..."
+            sleep 5
+        fi
         attempt=$((attempt + 1))
     fi
 done
 
 if [ $attempt -gt $max_attempts ]; then
-    echo "✗ Failed to connect to MariaDB after $max_attempts attempts"
+    echo ""
+    echo "✗ FINAL FAILURE: Could not connect to MariaDB after $max_attempts attempts"
     echo "Connection details:"
     echo "  Host: $DB_HOST"
     echo "  Port: $DB_PORT"
     echo "  User: $DB_USER"
     echo "  Database: $DB_NAME"
+    echo ""
+    echo "Please verify:"
+    echo "  1. MariaDB server is running"
+    echo "  2. Host/port are correct"
+    echo "  3. Username/password are valid"
+    echo "  4. Network connectivity is working"
     exit 1
 fi
 
