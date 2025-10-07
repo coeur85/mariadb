@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mariadb:
+    image: mariadb:10.6
+    container_name: mariadb_test_server
+    environment:
+      MYSQL_ROOT_PASSWORD: 123
+      MYSQL_DATABASE: performance_test
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    command: >
+      --innodb-buffer-pool-size=1G
+      --innodb-log-file-size=256M
+      --innodb-flush-log-at-trx-commit=2
+      --sync-binlog=0
+      --innodb-doublewrite=0
+      --max-connections=200
+      --query-cache-size=128M
+      --query-cache-type=1
+    networks:
+      - mariadb_network
+
+  performance_tester:
+    build: .
+    container_name: mariadb_performance_tester
+    depends_on:
+      - mariadb
+    environment:
+      - DB_HOST=mariadb
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASS=123
+      - DB_NAME=${DB_NAME:-performance_test}
+    networks:
+      - mariadb_network
+    volumes:
+      - ./test_results:/app/results
+    stdin_open: true
+    tty: true
+
+volumes:
+  mariadb_data:
+
+networks:
+  mariadb_network:
+    driver: bridge

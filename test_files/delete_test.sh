@@ -4,11 +4,11 @@
 # Performs bulk delete operations with different patterns
 
 # Configuration
-DB_NAME="performance_test"
-DB_USER="root"
-DB_PASS="123"
-DB_HOST="127.0.0.1"
-DB_PORT="3306"
+DB_NAME="${DB_NAME:-performance_test}"
+DB_USER="${DB_USER:-root}"
+DB_PASS="${DB_PASS:-123}"
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PORT="${DB_PORT:-3306}"
 DELETE_BATCH_SIZE=500
 TOTAL_DELETES=25000
 THREADS=4

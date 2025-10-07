@@ -4,11 +4,11 @@
 # Performs bulk insert operations with optimizations
 
 # Configuration
-DB_NAME="performance_test"
-DB_USER="root"
-DB_PASS="123"
-DB_HOST="127.0.0.1"
-DB_PORT="3306"
+DB_NAME="${DB_NAME:-performance_test}"
+DB_USER="${DB_USER:-root}"
+DB_PASS="${DB_PASS:-123}"
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PORT="${DB_PORT:-3306}"
 BATCH_SIZE=1000
 TOTAL_RECORDS=100000
 THREADS=4
