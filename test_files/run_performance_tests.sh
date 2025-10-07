@@ -4,10 +4,10 @@
 # Orchestrates all database performance tests
 
 # Configuration
-DB_NAME="${DB_NAME:-performance_test}"
+DB_NAME="${DB_NAME:-sales_db}"
 DB_USER="${DB_USER:-root}"
 DB_PASS="${DB_PASS:-123}"
-DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-3306}"
 
 # Colors for output
@@ -28,7 +28,7 @@ echo ""
 # Function to check if MariaDB is running
 check_mariadb() {
     echo -e "${YELLOW}Checking MariaDB connection...${NC}"
-    if mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then
+    if mysql -h $DB_HOST -P $DB_PORT -u $DB_USER -p$DB_PASS $DB_NAME -e "SELECT 1;" &>/dev/null; then
         echo -e "${GREEN}✓ MariaDB connection successful${NC}"
         return 0
     else
@@ -37,6 +37,8 @@ check_mariadb() {
         echo "  Host: $DB_HOST"
         echo "  Port: $DB_PORT"
         echo "  User: $DB_USER"
+        echo "  Password: $DB_PASS"
+        echo "  Database: $DB_NAME"
         return 1
     fi
 }
