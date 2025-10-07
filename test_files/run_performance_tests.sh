@@ -18,7 +18,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Script directory
-SCRIPT_DIR="/home/magdi/mariadb"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo -e "${BLUE}================================================${NC}"
 echo -e "${BLUE}    MariaDB High-Performance Test Suite${NC}"
@@ -28,7 +28,7 @@ echo ""
 # Function to check if MariaDB is running
 check_mariadb() {
     echo -e "${YELLOW}Checking MariaDB connection...${NC}"
-    if mysql -h $DB_HOST -P $DB_PORT -u $DB_USER -p$DB_PASS $DB_NAME -e "SELECT 1;" &>/dev/null; then
+    if mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then
         echo -e "${GREEN}✓ MariaDB connection successful${NC}"
         return 0
     else

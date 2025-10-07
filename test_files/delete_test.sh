@@ -21,50 +21,53 @@ echo "Threads: $THREADS"
 # Function to perform batch deletes
 perform_batch_delete() {
     local thread_id=$1
+    local start_range=$2
+    local end_range=$3
     local temp_file="/tmp/delete_batch_${thread_id}.sql"
     
     echo "USE $DB_NAME;" > "$temp_file"
     echo "SET autocommit=0;" >> "$temp_file"
+    echo "SET SESSION innodb_lock_wait_timeout = 1;" >> "$temp_file"
     
     local deletes_done=0
+    local current_id=$start_range
     
-    while [ $deletes_done -lt $((TOTAL_DELETES / THREADS)) ]; do
+    while [ $deletes_done -lt $((TOTAL_DELETES / THREADS)) ] && [ $current_id -le $end_range ]; do
         echo "START TRANSACTION;" >> "$temp_file"
         
-        for ((i=1; i<=DELETE_BATCH_SIZE && deletes_done < $((TOTAL_DELETES / THREADS)); i++)); do
-            # Different delete patterns
+        for ((i=1; i<=DELETE_BATCH_SIZE && deletes_done < $((TOTAL_DELETES / THREADS)) && current_id <= end_range; i++)); do
+            # Different delete patterns with better isolation
             case $((RANDOM % 5)) in
                 0)
-                    # Delete old transactions (older than 200 days)
-                    echo "DELETE FROM transactions WHERE transaction_date < DATE_SUB(NOW(), INTERVAL 200 DAY) AND MOD(transaction_id, $THREADS) = $((thread_id - 1)) LIMIT 1;" >> "$temp_file"
+                    # Delete old transactions in thread's range
+                    echo "DELETE FROM transactions WHERE transaction_id BETWEEN $current_id AND $((current_id + 10)) AND transaction_date < DATE_SUB(NOW(), INTERVAL 200 DAY) LIMIT 1;" >> "$temp_file"
                     ;;
                 1)
-                    # Delete low-value transactions
-                    echo "DELETE FROM transactions WHERE price < 5.00 AND MOD(transaction_id, $THREADS) = $((thread_id - 1)) LIMIT 1;" >> "$temp_file"
+                    # Delete low-value transactions in thread's range
+                    echo "DELETE FROM transactions WHERE transaction_id BETWEEN $current_id AND $((current_id + 10)) AND price < 5.00 LIMIT 1;" >> "$temp_file"
                     ;;
                 2)
-                    # Delete transactions with very high quantities (suspicious)
-                    echo "DELETE FROM transactions WHERE quantity > 95 AND MOD(transaction_id, $THREADS) = $((thread_id - 1)) LIMIT 1;" >> "$temp_file"
+                    # Delete transactions with very high quantities in thread's range
+                    echo "DELETE FROM transactions WHERE transaction_id BETWEEN $current_id AND $((current_id + 10)) AND quantity > 95 LIMIT 1;" >> "$temp_file"
                     ;;
                 3)
-                    # Delete specific product transactions
+                    # Delete specific product transactions in thread's range
                     product_to_delete=$((RANDOM % 3))
                     case $product_to_delete in
                         0) product="Scanner" ;;
                         1) product="Cable" ;;
                         2) product="Switch" ;;
                     esac
-                    echo "DELETE FROM transactions WHERE product_name = '$product' AND MOD(transaction_id, $THREADS) = $((thread_id - 1)) LIMIT 1;" >> "$temp_file"
+                    echo "DELETE FROM transactions WHERE transaction_id BETWEEN $current_id AND $((current_id + 10)) AND product_name = '$product' LIMIT 1;" >> "$temp_file"
                     ;;
                 4)
-                    # Delete random records by ID range
-                    random_start=$((RANDOM % 50000 + 1))
-                    random_end=$((random_start + 100))
-                    echo "DELETE FROM transactions WHERE transaction_id BETWEEN $random_start AND $random_end AND MOD(transaction_id, $THREADS) = $((thread_id - 1)) LIMIT 1;" >> "$temp_file"
+                    # Delete by specific ID in thread's range
+                    echo "DELETE FROM transactions WHERE transaction_id = $current_id LIMIT 1;" >> "$temp_file"
                     ;;
             esac
             
             deletes_done=$((deletes_done + 1))
+            current_id=$((current_id + 1))
         done
         
         echo "COMMIT;" >> "$temp_file"
@@ -107,12 +110,23 @@ if [ "$initial_count" -lt "$TOTAL_DELETES" ]; then
     TOTAL_DELETES=$((initial_count / 2))
 fi
 
+# Calculate ID ranges for each thread
+min_id=$(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -s -N -e "USE $DB_NAME; SELECT MIN(transaction_id) FROM transactions;")
+max_id=$(mysql -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER" -p"$DB_PASS" -s -N -e "USE $DB_NAME; SELECT MAX(transaction_id) FROM transactions;")
+
 start_time=$(date +%s.%N)
 
 # Generate and execute deletes in parallel
 for ((t=1; t<=THREADS; t++)); do
-    echo "Preparing delete batch for thread $t..."
-    perform_batch_delete $t
+    thread_start=$((min_id + (t-1) * (max_id - min_id + 1) / THREADS))
+    thread_end=$((min_id + t * (max_id - min_id + 1) / THREADS - 1))
+    
+    if [ $t -eq $THREADS ]; then
+        thread_end=$max_id
+    fi
+    
+    echo "Thread $t: Processing ID range $thread_start to $thread_end"
+    perform_batch_delete $t $thread_start $thread_end
     
     # Execute in background
     execute_delete $t &
