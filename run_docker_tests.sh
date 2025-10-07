@@ -1,71 +1,138 @@
-#!/bin/bash
+#!/bin/bash#!/bin/bash
 
-# MariaDB Performance Testing Docker Runner
-# Usage: ./run_docker_tests.sh [database_name] [test_type]
 
-# Configuration
-DEFAULT_DB_NAME="performance_test"
-DB_NAME="${1:-$DEFAULT_DB_NAME}"
+
+# Simple Docker Performance Test Runner# MariaDB Performance Testing Docker Runner
+
+# Pure Docker - no docker-compose dependencies# Usage: ./run_docker_tests.sh [database_name] [test_type]
+
+
+
+DB_NAME=${1:-performance_test}# Configuration
+
+DB_HOST=${2:-host.docker.internal}DEFAULT_DB_NAME="performance_test"
+
+DB_PASS=${3:-123}DB_NAME="${1:-$DEFAULT_DB_NAME}"
+
 TEST_TYPE="${2:-all}"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
+echo "=========================================="
+
+echo "  MariaDB Performance Test Runner"# Colors for output
+
+echo "=========================================="RED='\033[0;31m'
+
+echo "Database name: $DB_NAME"GREEN='\033[0;32m'
+
+echo "MariaDB host: $DB_HOST"YELLOW='\033[1;33m'
+
+echo ""BLUE='\033[0;34m'
+
 NC='\033[0m' # No Color
 
-echo -e "${BLUE}================================================${NC}"
-echo -e "${BLUE}  MariaDB Performance Testing with Docker${NC}"
-echo -e "${BLUE}================================================${NC}"
-echo ""
-echo -e "${YELLOW}Database Name: ${DB_NAME}${NC}"
+# Check if image exists
+
+if ! docker image inspect mariadb-performance-tester &>/dev/null; thenecho -e "${BLUE}================================================${NC}"
+
+    echo "❌ Docker image 'mariadb-performance-tester' not found"echo -e "${BLUE}  MariaDB Performance Testing with Docker${NC}"
+
+    echo "Please build it first: docker build -t mariadb-performance-tester ."echo -e "${BLUE}================================================${NC}"
+
+    exit 1echo ""
+
+fiecho -e "${YELLOW}Database Name: ${DB_NAME}${NC}"
+
 echo -e "${YELLOW}Test Type: ${TEST_TYPE}${NC}"
-echo ""
 
-# Function to check if Docker is running
-check_docker() {
-    if ! docker info >/dev/null 2>&1; then
-        echo -e "${RED}✗ Docker is not running. Please start Docker first.${NC}"
-        exit 1
-    fi
-    echo -e "${GREEN}✓ Docker is running${NC}"
-}
+# Check MariaDB connectionecho ""
 
-# Function to build the image
-build_image() {
-    echo -e "${YELLOW}Building MariaDB performance tester image...${NC}"
-    if docker build -t mariadb-performance-tester .; then
+echo "🔍 Checking MariaDB connection..."
+
+if ! docker run --rm --add-host host.docker.internal:host-gateway \# Function to check if Docker is running
+
+    -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \check_docker() {
+
+    mariadb-performance-tester \    if ! docker info >/dev/null 2>&1; then
+
+    mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then        echo -e "${RED}✗ Docker is not running. Please start Docker first.${NC}"
+
+    echo "❌ Cannot connect to MariaDB at $DB_HOST"        exit 1
+
+    echo ""    fi
+
+    echo "To start a MariaDB server:"    echo -e "${GREEN}✓ Docker is running${NC}"
+
+    echo "  docker run -d --name mariadb-server \\"}
+
+    echo "    -e MYSQL_ROOT_PASSWORD=$DB_PASS \\"
+
+    echo "    -p 3306:3306 mariadb:10.6"# Function to build the image
+
+    echo ""build_image() {
+
+    exit 1    echo -e "${YELLOW}Building MariaDB performance tester image...${NC}"
+
+fi    if docker build -t mariadb-performance-tester .; then
+
         echo -e "${GREEN}✓ Image built successfully${NC}"
-    else
-        echo -e "${RED}✗ Failed to build image${NC}"
+
+echo "✅ MariaDB connection successful!"    else
+
+echo ""        echo -e "${RED}✗ Failed to build image${NC}"
+
         exit 1
-    fi
-}
+
+# Run all performance tests    fi
+
+echo "🚀 Starting performance tests..."}
+
+start_time=$(date +%s)
 
 # Function to start MariaDB if using docker-compose
-start_mariadb() {
-    echo -e "${YELLOW}Starting MariaDB server...${NC}"
-    docker-compose up -d mariadb
-    
-    # Wait for MariaDB to be ready
-    echo -e "${YELLOW}Waiting for MariaDB to be ready...${NC}"
-    for i in {1..30}; do
-        if docker-compose exec mariadb mysql -u root -p123 -e "SELECT 1;" >/dev/null 2>&1; then
-            echo -e "${GREEN}✓ MariaDB is ready${NC}"
-            return 0
-        fi
-        echo -ne "${YELLOW}Waiting... ${i}/30\r${NC}"
-        sleep 2
-    done
-    
-    echo -e "${RED}✗ MariaDB failed to start within 60 seconds${NC}"
-    exit 1
-}
 
-# Function to run tests
+docker run --rm --add-host host.docker.internal:host-gateway \start_mariadb() {
+
+    -e DB_NAME="$DB_NAME" \    echo -e "${YELLOW}Starting MariaDB server...${NC}"
+
+    -e DB_HOST="$DB_HOST" \    docker-compose up -d mariadb
+
+    -e DB_USER=root \    
+
+    -e DB_PASS="$DB_PASS" \    # Wait for MariaDB to be ready
+
+    mariadb-performance-tester    echo -e "${YELLOW}Waiting for MariaDB to be ready...${NC}"
+
+    for i in {1..30}; do
+
+exit_code=$?        if docker-compose exec mariadb mysql -u root -p123 -e "SELECT 1;" >/dev/null 2>&1; then
+
+end_time=$(date +%s)            echo -e "${GREEN}✓ MariaDB is ready${NC}"
+
+duration=$((end_time - start_time))            return 0
+
+        fi
+
+echo ""        echo -ne "${YELLOW}Waiting... ${i}/30\r${NC}"
+
+echo "=========================================="        sleep 2
+
+if [ $exit_code -eq 0 ]; then    done
+
+    echo "✅ Performance tests completed successfully!"    
+
+else    echo -e "${RED}✗ MariaDB failed to start within 60 seconds${NC}"
+
+    echo "❌ Performance tests failed with exit code: $exit_code"    exit 1
+
+fi}
+
+echo "Total duration: ${duration} seconds"
+
+echo "=========================================="# Function to run tests
+
 run_tests() {
-    echo -e "${YELLOW}Running performance tests...${NC}"
+
+exit $exit_code    echo -e "${YELLOW}Running performance tests...${NC}"
     
     case $TEST_TYPE in
         "all")

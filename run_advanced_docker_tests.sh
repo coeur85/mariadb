@@ -1,13 +1,15 @@
 #!/bin/bash
 
 # Advanced Docker Performance Test Runner
-# Supports different test types and database names
+# Supports different test types and database names - Pure Docker (no docker-compose)
 
 show_usage() {
-    echo "Usage: $0 [DATABASE_NAME] [TEST_TYPE]"
+    echo "Usage: $0 [DATABASE_NAME] [TEST_TYPE] [MARIADB_HOST] [MARIADB_PASSWORD]"
     echo ""
-    echo "DATABASE_NAME: Name of the database to test (default: performance_test)"
-    echo "TEST_TYPE:     Type of test to run (default: all)"
+    echo "DATABASE_NAME:    Name of the database to test (default: performance_test)"
+    echo "TEST_TYPE:        Type of test to run (default: all)"
+    echo "MARIADB_HOST:     MariaDB server host (default: host.docker.internal)"
+    echo "MARIADB_PASSWORD: MariaDB root password (default: 123)"
     echo ""
     echo "Test Types:"
     echo "  all     - Run complete test suite (setup, insert, select, update, delete)"
@@ -19,16 +21,23 @@ show_usage() {
     echo "  custom  - Run custom command (interactive mode)"
     echo ""
     echo "Examples:"
-    echo "  $0                           # Run all tests with default database"
-    echo "  $0 my_test_db               # Run all tests with custom database"
-    echo "  $0 my_test_db insert        # Run only insert test"
-    echo "  $0 benchmark_db all         # Run all tests with benchmark_db"
+    echo "  $0                                    # Run all tests with defaults"
+    echo "  $0 my_test_db                        # Run all tests with custom database"
+    echo "  $0 my_test_db insert                 # Run only insert test"
+    echo "  $0 benchmark_db all 192.168.1.100   # Run all tests against remote MariaDB"
+    echo "  $0 test_db all localhost mypassword  # Run with custom host and password"
+    echo ""
+    echo "Prerequisites:"
+    echo "  - MariaDB server running and accessible"
+    echo "  - Docker image built: docker build -t mariadb-performance-tester ."
     echo ""
 }
 
 # Parse arguments
 DB_NAME=${1:-performance_test}
 TEST_TYPE=${2:-all}
+DB_HOST=${3:-host.docker.internal}
+DB_PASS=${4:-123}
 
 if [ "$DB_NAME" = "--help" ] || [ "$DB_NAME" = "-h" ]; then
     show_usage
@@ -40,6 +49,7 @@ echo "  MariaDB Performance Test Docker Runner"
 echo "=========================================="
 echo "Database name: $DB_NAME"
 echo "Test type: $TEST_TYPE"
+echo "MariaDB host: $DB_HOST"
 echo "Timestamp: $(date)"
 echo ""
 
@@ -58,62 +68,64 @@ esac
 # Create results directory
 mkdir -p ./test_results
 
-# Start MariaDB in background
-echo "🚀 Starting MariaDB server..."
-docker-compose up -d mariadb
-
-# Wait for MariaDB to be ready
-echo "⏳ Waiting for MariaDB to initialize..."
-max_wait=60
-wait_time=0
-while [ $wait_time -lt $max_wait ]; do
-    if docker-compose exec -T mariadb mysql -u root -p123 -e "SELECT 1;" &>/dev/null; then
-        echo "✅ MariaDB is ready!"
-        break
-    fi
-    sleep 2
-    wait_time=$((wait_time + 2))
-    echo "   ... still waiting ($wait_time/${max_wait}s)"
-done
-
-if [ $wait_time -ge $max_wait ]; then
-    echo "❌ MariaDB failed to start within $max_wait seconds"
-    docker-compose logs mariadb
-    docker-compose down
+# Check if MariaDB is accessible
+echo "� Checking MariaDB connection..."
+if ! docker run --rm --add-host host.docker.internal:host-gateway \
+    -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+    mariadb-performance-tester \
+    mysql -h"$DB_HOST" -P3306 -uroot -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then
+    echo "❌ Cannot connect to MariaDB at $DB_HOST"
+    echo "   Please ensure MariaDB is running and accessible"
+    echo "   Try: docker run -d --name mariadb-server -e MYSQL_ROOT_PASSWORD=$DB_PASS -p 3306:3306 mariadb:10.6"
     exit 1
 fi
 
+echo "✅ MariaDB connection successful!"
 echo ""
 
 # Run the appropriate test
 case $TEST_TYPE in
     all)
         echo "🏃 Running complete performance test suite..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester ./auto_run_tests.sh
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester ./auto_run_tests.sh
         ;;
     setup)
         echo "🔧 Setting up database..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester ./setup_database.sh
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester ./setup_database.sh
         ;;
     insert)
         echo "📝 Running INSERT performance test..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester bash -c "./setup_database.sh && ./insert_test.sh"
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester bash -c "./setup_database.sh && ./insert_test.sh"
         ;;
     select)
         echo "🔍 Running SELECT performance test..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester ./select_test.sh
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester ./select_test.sh
         ;;
     update)
         echo "✏️  Running UPDATE performance test..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester ./update_test.sh
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester ./update_test.sh
         ;;
     delete)
         echo "🗑️  Running DELETE performance test..."
-        DB_NAME=$DB_NAME docker-compose run --rm performance_tester ./delete_test.sh
+        docker run --rm --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester ./delete_test.sh
         ;;
     custom)
         echo "🎛️  Starting interactive session..."
-        DB_NAME=$DB_NAME docker-compose run --rm -it performance_tester bash
+        docker run --rm -it --add-host host.docker.internal:host-gateway \
+            -e DB_NAME="$DB_NAME" -e DB_HOST="$DB_HOST" -e DB_USER=root -e DB_PASS="$DB_PASS" \
+            mariadb-performance-tester bash
         ;;
 esac
 
@@ -131,11 +143,6 @@ else
 fi
 echo "🕒 Completed at: $(date)"
 echo "=========================================="
-
-# Clean up
-echo ""
-echo "🧹 Cleaning up containers..."
-docker-compose down
 
 echo "✨ Done!"
 exit $exit_code

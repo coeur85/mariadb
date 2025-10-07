@@ -30,19 +30,19 @@ I've successfully modified the Docker setup so that when the container starts, i
 
 ### 🚀 **New Usage Options:**
 
-#### **Option 1: Simple Auto-Run**
+#### **Option 1: Quick Setup and Run**
 ```bash
-# Runs all tests and exits automatically
-docker-compose up
+# Setup everything and get instructions
+./setup_and_run.sh
 
-# With custom database name
-DB_NAME=my_test_db docker-compose up
+# Then run tests
+./run_docker_tests.sh my_database
 ```
 
 #### **Option 2: Convenience Scripts**
 ```bash
 # Simple runner
-./run_docker_performance_tests.sh my_database
+./run_docker_tests.sh my_database
 
 # Advanced runner with test selection
 ./run_advanced_docker_tests.sh my_database all
@@ -104,20 +104,20 @@ Container will now exit.
 
 ### 🔧 **To Use:**
 
-1. **Start MariaDB and run tests:**
+1. **Quick setup (recommended):**
    ```bash
    cd /home/magdi/mariadb
-   docker-compose up
+   ./setup_and_run.sh
    ```
 
-2. **With custom database:**
+2. **Run tests:**
    ```bash
-   DB_NAME=my_test_database docker-compose up
+   ./run_docker_tests.sh my_test_database
    ```
 
-3. **Using convenience script:**
+3. **Advanced usage:**
    ```bash
-   ./run_docker_performance_tests.sh my_database
+   ./run_advanced_docker_tests.sh my_database all localhost 123
    ```
 
 The Docker container will now **automatically run all performance tests and exit** when complete, exactly as requested! 🎉
