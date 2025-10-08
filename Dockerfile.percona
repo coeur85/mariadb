@@ -1,0 +1,18 @@
+FROM percona/pmm-server:2
+
+# Set environment variables
+ENV DISABLE_UPDATES=true
+ENV PMM_PUBLIC_ADDRESS=0.0.0.0
+
+# Expose ports for PMM web interface
+EXPOSE 80 443
+
+# Create volume mount point
+VOLUME ["/srv"]
+
+# Add custom configuration script
+COPY pmm-setup.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/pmm-setup.sh
+
+# Start PMM server
+CMD ["/usr/local/bin/pmm-setup.sh"]
