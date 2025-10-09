@@ -20,24 +20,19 @@ A comprehensive Docker-based solution for MariaDB performance testing with integ
 
 ## 🚀 Quick Start
 
-### Complete Automated Setup
+### Complete Setup
 ```bash
-# Start all services with auto-configuration
+# Start all services
 docker compose up -d
 
-# Complete PMM setup with registration instructions
-./setup-pmm-complete.sh
+# Enable query response time plugin
+./mariadb_setup/enable-query-response-time.sh
+
+# Setup PMM table statistics  
+./mariadb_setup/enable-pmm-table-stats.sh
 
 # Run performance tests on custom database
 sudo docker run --rm -e DB_NAME=sales_db --name sales_db_test --network mariadb_app_network mariadb-tester
-```
-
-### Manual Setup
-```bash
-# Start MariaDB and Percona PMM
-docker compose up -d
-
-# Follow manual registration steps below
 ```
 
 ## 📊 Services Overview
@@ -104,10 +99,13 @@ sudo docker run --rm -it --network mariadb_app_network \
 
 ### Register MariaDB for Monitoring
 
-**🚀 Automated Setup (Recommended):**
+**� Setup PMM Monitoring:**
 ```bash
-# Complete setup with auto-configuration
-./setup-pmm-complete.sh
+# Enable query response time plugin
+./mariadb_setup/enable-query-response-time.sh
+
+# Setup PMM table statistics (follow instructions)
+./mariadb_setup/enable-pmm-table-stats.sh
 ```
 
 **Manual Registration via Web UI:**
@@ -370,14 +368,11 @@ Current table count: 100000 records
 
 **❌ "No data" in PMM Table Details Dashboard:**
 ```bash
-# Run the complete setup script
-./setup-pmm-complete.sh
+# Enable query response time
+./mariadb_setup/enable-query-response-time.sh
 
-# Verify table statistics configuration
-./mariadb_setup/pmm-table-stats-check.sh
-
-# Check query response time plugin
-./mariadb_setup/verify-query-response-time.sh
+# Setup PMM table statistics
+./mariadb_setup/enable-pmm-table-stats.sh
 ```
 
 **🔧 Manual Fix:**
