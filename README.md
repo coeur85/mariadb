@@ -26,7 +26,7 @@ A comprehensive Docker-based solution for MariaDB performance testing with integ
 docker compose up -d
 
 # Run performance tests on custom database
-docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+sudo docker run --rm -e DB_NAME=sales_db --name sales_db_test --network mariadb_app_network mariadb-tester
 
 # Or run tests with testing profile
 docker compose --profile testing up
