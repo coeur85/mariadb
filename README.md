@@ -15,8 +15,7 @@ A comprehensive Docker-based solution for MariaDB performance testing with integ
     ├── update_test.sh        # UPDATE operations  
     ├── delete_test.sh        # DELETE operations
     ├── select_test.sh        # SELECT queries
-    ├── run_performance_tests.sh  # Interactive test menu
-    └── optimize_mariadb.sh   # Database optimization
+    └── run_performance_tests.sh  # Interactive test menu
 ```
 
 ## 🚀 Quick Start
@@ -86,7 +85,6 @@ sudo docker run --rm -it --network mariadb_app_network \
 | `select_test.sh` | Complex SELECT queries | READ |
 | `update_test.sh` | Bulk UPDATE operations | UPDATE |
 | `delete_test.sh` | Bulk DELETE operations | DELETE |
-| `optimize_mariadb.sh` | Performance optimization | ADMIN |
 | `auto_run_tests.sh` | Complete automated suite | ALL |
 
 ## 📈 Percona PMM Monitoring
