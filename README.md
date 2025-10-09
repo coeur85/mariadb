@@ -52,23 +52,29 @@ docker compose --profile testing up
 - **Purpose:** Monitoring agent for MariaDB
 - **Auto-connects:** Links to PMM server automatically
 
-### Test Application (`mariadb-tester`)
-- **Container:** `mariadb-tester`
+### Test Application (Standalone)
+- **Built from:** `Dockerfile`
 - **Purpose:** CRUD and performance testing
 - **Database Parameter:** Configurable via `DB_NAME` environment variable
+- **Usage:** Run separately using docker commands
 
 ## 🧪 Running Tests
 
 ### Basic Test Run
 ```bash
-# Run tests on default database (performance_test)
-docker compose run --rm mariadb-tester
+# First, build the test image
+docker build -t mariadb-tester .
 
-# Run tests on custom database
-docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+# Run tests on default database (performance_test)
+sudo docker run --rm --network mariadb_app_network mariadb-tester
+
+# Run tests on custom database (simplified syntax)
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=sales_db --name sales_db_test mariadb-tester
 
 # Run interactive test menu
-docker compose run --rm mariadb-tester ./run_performance_tests.sh
+sudo docker run --rm -it --network mariadb_app_network \
+  -e DB_NAME=sales_db --name sales_db_test mariadb-tester ./run_performance_tests.sh
 ```
 
 ### Available Test Operations
@@ -118,21 +124,27 @@ DB_PASS=123              # Database password
 
 ### Custom Database Testing
 ```bash
-# Test specific database
-docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+# Build test image first (if not already built)
+sudo docker build -t mariadb-tester .
 
-# Test with custom parameters
-docker compose run --rm \
-  -e DB_NAME=inventory \
-  -e DB_USER=testuser \
-  -e DB_PASS=testpass \
-  mariadb-tester
+# Test specific database (simplified)
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=sales_db --name sales_db_test mariadb-tester
+
+# Test with different database
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=inventory --name inventory_test mariadb-tester
+
+# Test with custom user credentials (override defaults)
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=inventory -e DB_USER=testuser -e DB_PASS=testpass \
+  --name inventory_test mariadb-tester
 ```
 
 ## 🔧 Management Commands
 
 ```bash
-# Start all services
+# Start core services (MariaDB + PMM)
 docker compose up -d
 
 # Stop all services  
@@ -145,8 +157,13 @@ docker compose logs -f pmm-server
 # Clean restart
 docker compose down -v && docker compose up -d
 
+# Build test application
+sudo docker build -t mariadb-tester .
+
 # Run specific test
-docker compose exec mariadb-tester ./insert_test.sh
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=sales_db --name sales_db_test \
+  mariadb-tester ./insert_test.sh
 ```
 
 ## 📋 Database Schema
@@ -174,16 +191,20 @@ CREATE TABLE transactions (
 
 ### Development Workflow
 ```bash
-# 1. Start environment
+# 1. Start core services
 docker compose up -d
 
-# 2. Run tests on your database  
-docker compose run --rm -e DB_NAME=myapp_db mariadb-tester
+# 2. Build test application
+sudo docker build -t mariadb-tester .
 
-# 3. Monitor in PMM dashboard
+# 3. Run tests on your database  
+sudo docker run --rm --network mariadb_app_network \
+  -e DB_NAME=myapp_db --name myapp_test mariadb-tester
+
+# 4. Monitor in PMM dashboard
 # Visit: http://localhost:8080
 
-# 4. Clean up
+# 5. Clean up
 docker compose down
 ```
 

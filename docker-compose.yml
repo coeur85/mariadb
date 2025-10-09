@@ -43,27 +43,10 @@ services:
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /etc:/host/etc:ro
+      - /etc:/host/eco:ro
     networks:
       - app_network
     restart: unless-stopped
-
-  # MariaDB Performance Test Application
-  mariadb-tester:
-    build: .
-    container_name: mariadb-tester
-    environment:
-      - DB_HOST=mariadb1
-      - DB_PORT=3306
-      - DB_USER=root
-      - DB_PASS=123
-      - DB_NAME=performance_test
-    depends_on:
-      - mariadb1
-    networks:
-      - app_network
-    profiles:
-      - testing
 
 volumes:
   mariadb_data:

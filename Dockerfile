@@ -2,7 +2,7 @@ FROM ubuntu:22.04
 
 # Set environment variables
 ENV DEBIAN_FRONTEND=noninteractive
-ENV DB_HOST=localhost
+ENV DB_HOST=mariadb1
 ENV DB_PORT=3306
 ENV DB_USER=root
 ENV DB_PASS=123
