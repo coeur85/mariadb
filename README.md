@@ -47,6 +47,11 @@ docker compose --profile testing up
 - **HTTPS UI:** https://localhost:8443  
 - **Login:** admin / admin
 
+### Percona PMM Client (`pmm-client`)
+- **Container:** `pmm-client`
+- **Purpose:** Monitoring agent for MariaDB
+- **Auto-connects:** Links to PMM server automatically
+
 ### Test Application (`mariadb-tester`)
 - **Container:** `mariadb-tester`
 - **Purpose:** CRUD and performance testing
@@ -86,6 +91,8 @@ docker compose run --rm mariadb-tester ./run_performance_tests.sh
 3. Login: admin / admin
 
 ### Register MariaDB for Monitoring
+
+**Manual Registration via Web UI:**
 1. Go to **Configuration → Inventory**
 2. Click **"Add Service"**  
 3. Select **"MySQL"**
