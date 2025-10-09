@@ -1,0 +1,20 @@
+FROM ubuntu:22.04
+
+# Install required packages
+RUN apt-get update && apt-get install -y \
+    curl \
+    mysql-client \
+    netcat \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create working directory
+WORKDIR /app
+
+# Copy the registration script
+COPY auto-register-pmm.sh /app/auto-register-pmm.sh
+
+# Make script executable
+RUN chmod +x /app/auto-register-pmm.sh
+
+# Set entrypoint
+ENTRYPOINT ["/app/auto-register-pmm.sh"]

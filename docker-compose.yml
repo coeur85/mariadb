@@ -15,6 +15,12 @@ services:
     networks:
       - app_network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mariadb", "-u", "root", "-p123", "-e", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   # Percona PMM Server (Monitoring UI)
   pmm-server:
@@ -30,6 +36,12 @@ services:
     networks:
       - app_network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-u", "admin:admin", "http://localhost/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
   # Percona PMM Client (Agent)
   pmm-client:
@@ -49,6 +61,21 @@ services:
     networks:
       - app_network
     restart: unless-stopped
+
+  # PMM Auto-Registration Service
+  pmm-registrar:
+    build:
+      context: ./mariadb_setup
+      dockerfile: Dockerfile.pmm-registrar
+    container_name: pmm-registrar
+    depends_on:
+      pmm-server:
+        condition: service_healthy
+      mariadb1:
+        condition: service_started
+    networks:
+      - app_network
+    restart: "no"
 
 volumes:
   mariadb_data:

@@ -20,16 +20,24 @@ A comprehensive Docker-based solution for MariaDB performance testing with integ
 
 ## 🚀 Quick Start
 
-### Start All Services
+### Complete Automated Setup
+```bash
+# Start all services with auto-configuration
+docker compose up -d
+
+# Complete PMM setup with registration instructions
+./setup-pmm-complete.sh
+
+# Run performance tests on custom database
+sudo docker run --rm -e DB_NAME=sales_db --name sales_db_test --network mariadb_app_network mariadb-tester
+```
+
+### Manual Setup
 ```bash
 # Start MariaDB and Percona PMM
 docker compose up -d
 
-# Run performance tests on custom database
-sudo docker run --rm -e DB_NAME=sales_db --name sales_db_test --network mariadb_app_network mariadb-tester
-
-# Or run tests with testing profile
-docker compose --profile testing up
+# Follow manual registration steps below
 ```
 
 ## 📊 Services Overview
@@ -96,6 +104,12 @@ sudo docker run --rm -it --network mariadb_app_network \
 
 ### Register MariaDB for Monitoring
 
+**🚀 Automated Setup (Recommended):**
+```bash
+# Complete setup with auto-configuration
+./setup-pmm-complete.sh
+```
+
 **Manual Registration via Web UI:**
 1. Go to **Configuration → Inventory**
 2. Click **"Add Service"**  
@@ -106,6 +120,11 @@ sudo docker run --rm -it --network mariadb_app_network \
    - **Username:** `root`
    - **Password:** `123`
    - **Service Name:** `mariadb-monitoring`
+5. **⚙️ CRITICAL - Advanced Settings:**
+   - ✅ Enable **"Table Statistics"** 
+   - ✅ Set **"Table Statistics Limit"** to **5000**
+   - ✅ Enable **"Query Analytics"** with **"Performance Schema"**
+   - ✅ Enable **"User Statistics"**
 
 ## 🛠️ Configuration
 
@@ -347,18 +366,37 @@ Current table count: 100000 records
 
 ## Troubleshooting
 
+### PMM Table Statistics Issues:
+
+**❌ "No data" in PMM Table Details Dashboard:**
+```bash
+# Run the complete setup script
+./setup-pmm-complete.sh
+
+# Verify table statistics configuration
+./mariadb_setup/pmm-table-stats-check.sh
+
+# Check query response time plugin
+./mariadb_setup/verify-query-response-time.sh
+```
+
+**🔧 Manual Fix:**
+1. Ensure **Table Statistics** are enabled during service registration
+2. Set **Table Statistics Limit** to 5000+ (not default 1000)
+3. Enable **Performance Schema** for Query Analytics
+4. Wait 2-3 minutes after registration for data collection
+
 ### Common Issues:
 
 1. **Connection Failed**
-   - Check MariaDB service status: `sudo systemctl status mariadb`
+   - Check MariaDB service status: `sudo docker compose ps`
    - Verify credentials in script configuration
    - Ensure MariaDB is accepting connections
 
 2. **Low Performance**
-   - Run `optimize_mariadb.sh` first
    - Check system resources (RAM, CPU, I/O)
-   - Verify InnoDB buffer pool size
    - Monitor system load during tests
+   - Use `docker compose logs mariadb1` for debugging
 
 3. **Out of Memory Errors**
    - Reduce batch sizes in scripts
@@ -368,7 +406,7 @@ Current table count: 100000 records
 
 4. **Permission Errors**
    - Ensure scripts are executable: `chmod +x *.sh`
-   - Check database user privileges
+   - Use `sudo` for Docker commands
    - Verify file system permissions
 
 ## Customization
