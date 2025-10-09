@@ -1,18 +1,148 @@
-# MariaDB High-Performance Test Suite
+# MariaDB Performance Testing Suite with Percona Monitoring
 
-This directory contains a comprehensive set of bash scripts for testing MariaDB database performance with high-volume operations on a `transactions` table.
+A comprehensive Docker-based solution for MariaDB performance testing with integrated Percona PMM monitoring.
 
-## Files Overview
+## 🏗️ Project Structure
 
-- `setup_database.sh` - Creates the database and table with performance optimizations
-- `insert_test.sh` - High-volume INSERT operations with parallel processing
-- `update_test.sh` - Bulk UPDATE operations with various patterns
-- `delete_test.sh` - Bulk DELETE operations with different criteria
-- `select_test.sh` - Complex SELECT queries (simple, aggregate, and complex)
-- `run_performance_tests.sh` - Main orchestrator script with interactive menu
-- `optimize_mariadb.sh` - MariaDB configuration optimizer for maximum performance
+```
+├── docker-compose.yml     # Complete environment setup
+├── Dockerfile            # Test application container
+├── README.md             # This documentation
+└── test_files/           # Test scripts directory
+    ├── auto_run_tests.sh     # Automated test runner
+    ├── setup_database.sh     # Database setup
+    ├── insert_test.sh        # INSERT operations
+    ├── update_test.sh        # UPDATE operations  
+    ├── delete_test.sh        # DELETE operations
+    ├── select_test.sh        # SELECT queries
+    ├── run_performance_tests.sh  # Interactive test menu
+    └── optimize_mariadb.sh   # Database optimization
+```
 
-## Table Structure
+## 🚀 Quick Start
+
+### Start All Services
+```bash
+# Start MariaDB and Percona PMM
+docker compose up -d
+
+# Run performance tests on custom database
+docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+
+# Or run tests with testing profile
+docker compose --profile testing up
+```
+
+## 📊 Services Overview
+
+### MariaDB Database (`mariadb1`)
+- **Container:** `mariadb1`  
+- **Port:** `3306`
+- **Credentials:** root / 123
+- **Default DB:** `performance_test`
+
+### Percona PMM Server (`pmm-server`)
+- **Container:** `pmm-server`
+- **Web UI:** http://localhost:8080
+- **HTTPS UI:** https://localhost:8443  
+- **Login:** admin / admin
+
+### Test Application (`mariadb-tester`)
+- **Container:** `mariadb-tester`
+- **Purpose:** CRUD and performance testing
+- **Database Parameter:** Configurable via `DB_NAME` environment variable
+
+## 🧪 Running Tests
+
+### Basic Test Run
+```bash
+# Run tests on default database (performance_test)
+docker compose run --rm mariadb-tester
+
+# Run tests on custom database
+docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+
+# Run interactive test menu
+docker compose run --rm mariadb-tester ./run_performance_tests.sh
+```
+
+### Available Test Operations
+
+| Script | Description | Operations |
+|--------|-------------|------------|
+| `setup_database.sh` | Database and table creation | DDL |
+| `insert_test.sh` | High-volume INSERT operations | CREATE |
+| `select_test.sh` | Complex SELECT queries | READ |
+| `update_test.sh` | Bulk UPDATE operations | UPDATE |
+| `delete_test.sh` | Bulk DELETE operations | DELETE |
+| `optimize_mariadb.sh` | Performance optimization | ADMIN |
+| `auto_run_tests.sh` | Complete automated suite | ALL |
+
+## 📈 Percona PMM Monitoring
+
+### Access Dashboard
+1. Start services: `docker compose up -d`
+2. Open browser: http://localhost:8080
+3. Login: admin / admin
+
+### Register MariaDB for Monitoring
+1. Go to **Configuration → Inventory**
+2. Click **"Add Service"**  
+3. Select **"MySQL"**
+4. Use these connection details:
+   - **Host:** `mariadb1`
+   - **Port:** `3306`
+   - **Username:** `root`
+   - **Password:** `123`
+   - **Service Name:** `mariadb-monitoring`
+
+## 🛠️ Configuration
+
+### Environment Variables
+All test scripts support these parameters:
+
+```bash
+DB_NAME=your_database    # Target database name
+DB_HOST=mariadb1         # Database host
+DB_PORT=3306             # Database port  
+DB_USER=root             # Database username
+DB_PASS=123              # Database password
+```
+
+### Custom Database Testing
+```bash
+# Test specific database
+docker compose run --rm -e DB_NAME=sales_db mariadb-tester
+
+# Test with custom parameters
+docker compose run --rm \
+  -e DB_NAME=inventory \
+  -e DB_USER=testuser \
+  -e DB_PASS=testpass \
+  mariadb-tester
+```
+
+## 🔧 Management Commands
+
+```bash
+# Start all services
+docker compose up -d
+
+# Stop all services  
+docker compose down
+
+# View logs
+docker compose logs -f mariadb1
+docker compose logs -f pmm-server
+
+# Clean restart
+docker compose down -v && docker compose up -d
+
+# Run specific test
+docker compose exec mariadb-tester ./insert_test.sh
+```
+
+## 📋 Database Schema
 
 ```sql
 CREATE TABLE transactions (
@@ -24,29 +154,33 @@ CREATE TABLE transactions (
 );
 ```
 
-## Prerequisites
+## 🎯 Key Features
 
-1. **MariaDB Server**: Ensure MariaDB is installed and running
-2. **Database Access**: Configure database credentials in the scripts
-3. **System Resources**: Recommended minimum 4GB RAM, 4 CPU cores
-4. **Required Tools**: `bc` calculator for bash arithmetic
+- **Dockerized Environment** - Complete setup with one command
+- **Database Flexibility** - Test any database via `DB_NAME` parameter  
+- **Comprehensive Testing** - CRUD operations + performance tests
+- **Real-time Monitoring** - Percona PMM integration
+- **Network Isolation** - All services on dedicated network
+- **No Auto-registration** - Manual PMM configuration for control
 
-### Install Prerequisites on Ubuntu/Debian:
+## 📚 Usage Examples
+
+### Development Workflow
 ```bash
-sudo apt-get update
-sudo apt-get install mariadb-server bc
+# 1. Start environment
+docker compose up -d
+
+# 2. Run tests on your database  
+docker compose run --rm -e DB_NAME=myapp_db mariadb-tester
+
+# 3. Monitor in PMM dashboard
+# Visit: http://localhost:8080
+
+# 4. Clean up
+docker compose down
 ```
 
-### Install Prerequisites on CentOS/RHEL:
-```bash
-sudo yum install mariadb-server bc
-# or
-sudo dnf install mariadb-server bc
-```
-
-## Configuration
-
-Edit the database configuration variables at the top of each script:
+This setup provides a complete MariaDB testing and monitoring environment with minimal configuration required.
 
 ```bash
 DB_NAME="performance_test"

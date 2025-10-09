@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # MariaDB Database Server
+  mariadb1:
+    image: mariadb:latest
+    container_name: mariadb1
+    environment:
+      MYSQL_ROOT_PASSWORD: 123
+      MYSQL_DATABASE: performance_test
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # Percona PMM Server (Monitoring UI)
+  pmm-server:
+    image: percona/pmm-server:2
+    container_name: pmm-server
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - pmm_data:/srv
+    environment:
+      - DISABLE_UPDATES=true
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # MariaDB Performance Test Application
+  mariadb-tester:
+    build: .
+    container_name: mariadb-tester
+    environment:
+      - DB_HOST=mariadb1
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASS=123
+      - DB_NAME=performance_test
+    depends_on:
+      - mariadb1
+    networks:
+      - app_network
+    profiles:
+      - testing
+
+volumes:
+  mariadb_data:
+  pmm_data:
+
+networks:
+  app_network:
+    driver: bridge
