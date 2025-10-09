@@ -1,0 +1,32 @@
+[mysqld]
+# Query Response Time plugin configuration
+plugin-load-add = query_response_time.so
+query_response_time_stats = ON
+query_response_time_range_base = 10
+
+# Performance Schema settings for better monitoring
+performance_schema = ON
+performance_schema_consumer_events_statements_history = ON
+performance_schema_consumer_events_statements_history_long = ON
+performance_schema_consumer_events_statements_current = ON
+
+# Enable slow query log for additional monitoring
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 0.1
+log_queries_not_using_indexes = 1
+
+# InnoDB settings for better performance monitoring
+innodb_monitor_enable = all
+
+# Binary logging (needed for PMM)
+log-bin = mysql-bin
+binlog_format = ROW
+expire_logs_days = 7
+
+# General logging
+general_log = 1
+general_log_file = /var/log/mysql/general.log
+
+# User statistics for PMM
+userstat = 1
