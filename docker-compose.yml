@@ -11,7 +11,6 @@ services:
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./mariadb_setup/mariadb-query-response-time.cnf:/etc/mysql/conf.d/query-response-time.cnf:ro
-      - ./mariadb_setup/init-query-response-time.sh:/docker-entrypoint-initdb.d/init-query-response-time.sh:ro
     networks:
       - app_network
     restart: unless-stopped
